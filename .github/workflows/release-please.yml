@@ -10,6 +10,9 @@ permissions:
   contents: write
   pull-requests: write
   packages: write
+  # release.yml (called below) signs a provenance attestation; a called workflow cannot hold more than its caller.
+  id-token: write
+  attestations: write
 
 jobs:
   release-please:

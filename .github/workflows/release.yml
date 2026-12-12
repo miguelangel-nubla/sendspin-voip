@@ -13,6 +13,8 @@ on:
 permissions:
   contents: write
   packages: write
+  id-token: write # sign the provenance attestation
+  attestations: write
 
 jobs:
   binaries:
@@ -107,6 +109,7 @@ jobs:
             type=raw,value=latest
 
       - name: Build and Push Docker image
+        id: build
         uses: docker/build-push-action@v6
         with:
           context: .
@@ -117,6 +120,15 @@ jobs:
           build-args: |
             VERSION=${{ inputs.tag_name || github.ref_name }}
             COMMIT=${{ github.sha }}
+
+      # Signed build provenance, stored next to the image: lets `cosign verify` / `gh attestation verify`
+      # prove the image was built by this workflow.
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ghcr.io/${{ github.repository }}
+          subject-digest: ${{ steps.build.outputs.digest }}
+          push-to-registry: true
 
   github_release:
     name: Publish Release Artifacts
